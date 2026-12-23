@@ -17,6 +17,7 @@ const RELATIONS = {
   torun:    { label: 'Torun',          ring: 2 },
   akraba:   { label: 'Akraba',         ring: 2 },
   arkadas:  { label: 'Arkadaş',        ring: 2 },
+  ortak:    { label: 'İş ortağı / ortak adayı', ring: 2 },
   is:       { label: 'İş arkadaşı',    ring: 2 },
   diger:    { label: 'Diğer',          ring: 2 },
 };
@@ -26,6 +27,82 @@ const MOODS = {
   zor:     { label: 'Zor',     icon: '⛰️', cls: 'tone-red' },
   degisim: { label: 'Değişim', icon: '🌀', cls: 'tone-gold' },
 };
+
+// ── Burçlar ──────────────────────────────────────────────────────
+// 12 Hayvanlı Takvim'den ayrı bir gelenektir (Batı astrolojisi, güneş burcu).
+// start: burcun ilk günü (ay * 100 + gün). Sınır yıldan yıla bir gün oynayabilir.
+const SIGNS = [
+  { name: 'Koç',     icon: '♈', start: 321,  gift: 'girişkenlik ve hız' },
+  { name: 'Boğa',    icon: '♉', start: 420,  gift: 'sabır ve para bilinci' },
+  { name: 'İkizler', icon: '♊', start: 521,  gift: 'iletişim ve merak' },
+  { name: 'Yengeç',  icon: '♋', start: 621,  gift: 'koruyuculuk ve sezgi' },
+  { name: 'Aslan',   icon: '♌', start: 723,  gift: 'liderlik ve özgüven' },
+  { name: 'Başak',   icon: '♍', start: 823,  gift: 'düzen ve ayrıntı' },
+  { name: 'Terazi',  icon: '♎', start: 923,  gift: 'denge ve uzlaşma' },
+  { name: 'Akrep',   icon: '♏', start: 1023, gift: 'odak ve derinlik' },
+  { name: 'Yay',     icon: '♐', start: 1122, gift: 'vizyon ve iyimserlik' },
+  { name: 'Oğlak',   icon: '♑', start: 1222, gift: 'disiplin ve planlama' },
+  { name: 'Kova',    icon: '♒', start: 120,  gift: 'yenilik ve özgün fikir' },
+  { name: 'Balık',   icon: '♓', start: 219,  gift: 'hayal gücü ve empati' },
+];
+const SIGN_ELEMENTS = ['Ateş', 'Toprak', 'Hava', 'Su'];
+
+function sunSign(birthDate) {
+  const date = parseLocalDate(birthDate);
+  const code = d => (d.getMonth() + 1) * 100 + d.getDate();
+  const indexOf = md => {
+    let best = SIGNS.findIndex(s => s.start === 1222);      // 1–19 Ocak: Oğlak
+    SIGNS.forEach((s, i) => { if (s.start <= md && (md < 1222 || i === 9) && (SIGNS[best].start === 1222 || s.start > SIGNS[best].start)) best = i; });
+    return best;
+  };
+  const near = days => indexOf(code(new Date(date.getFullYear(), date.getMonth(), date.getDate() + days)));
+  const index = near(0);
+  return { index, ...SIGNS[index], element: SIGN_ELEMENTS[index % 4], cusp: near(-1) !== index || near(1) !== index };
+}
+
+// İki burcun çember üzerindeki uzaklığı (0–6) → geleneksel açı ve puan.
+// Açıların yönü gelenekten, puanlar bu sitenin kendi ölçeğindendir.
+const SIGN_BONDS = [
+  { label: 'Aynı burç',        score: 70, text: 'Birbirinizi kolay anlarsınız. Zayıf yanlarınız da benzer olabilir.' },
+  { label: 'Komşu burçlar',    score: 45, text: 'Bakışınız farklıdır. Birbirinizden öğrenirsiniz.' },
+  { label: 'Destekleyen açı',  score: 75, text: 'Fikir alışverişi rahat akar.' },
+  { label: 'Gerilimli açı',    score: 30, text: 'Tarzlarınız çatışabilir. Görev paylaşımını baştan konuşun.' },
+  { label: 'Aynı element',     score: 90, text: 'Doğal bir uyum ve benzer bir enerji.' },
+  { label: 'Uzak burçlar',     score: 40, text: 'Alışkanlıklarınız farklıdır. Uyum için zaman gerekir.' },
+  { label: 'Karşıt burçlar',   score: 55, text: 'Birbirinizi tamamlarsınız, ama denge ister.' },
+];
+
+function signBond(dateA, dateB) {
+  const d = Math.abs(sunSign(dateA).index - sunSign(dateB).index);
+  return SIGN_BONDS[Math.min(d, 12 - d)];
+}
+
+// Çevrem'deki bağ puanı: %70 hayvan takvimi, %30 burç
+const SIGN_SHARE = 0.3;
+function bondScore(a, b) {
+  const pair = pairScore(personChart(a.birthDate), personChart(b.birthDate));
+  const sign = signBond(a.birthDate, b.birthDate);
+  return { total: Math.round(pair.score * (1 - SIGN_SHARE) + sign.score * SIGN_SHARE), pair, sign };
+}
+
+// ── Ortak iş ─────────────────────────────────────────────────────
+// Bir ekibin 12 yılı. careful: zıt ya da Dikkat yılında olan kişiler.
+// good: kimsenin zorlanmadığı yıllardan toplam puanı en yüksek üçü.
+function teamYears(team, from) {
+  const years = [];
+  for (let year = from; year < from + 12; year++) {
+    const list = circleYear(year, team);
+    years.push({
+      year,
+      score:   list.reduce((sum, x) => sum + x.r.score, 0),
+      careful: list.filter(x => x.r.type === 'zit' || x.r.tone === 'dikkat').map(x => x.person),
+    });
+  }
+  const good = years.filter(y => !y.careful.length && y.score > 0)
+    .sort((a, b) => b.score - a.score || a.year - b.year).slice(0, 3)
+    .sort((a, b) => a.year - b.year);
+  return { good, calm: years.filter(y => !y.careful.length && !good.includes(y)), careful: years.filter(y => y.careful.length) };
+}
 
 const TURNING = ['mucel', 'buyuk', 'zit'];
 const isTurning = r => TURNING.includes(r.type);

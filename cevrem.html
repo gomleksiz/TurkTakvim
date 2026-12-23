@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Çevrem · 12 Hayvanlı Türk Takvimi</title>
-  <meta name="description" content="Ailenizi ve yakınlarınızı ekleyin. Önemli yıllarınızın ve anlarınızın birbiriyle nasıl bağlandığını görün.">
+  <meta name="description" content="Ailenizi, yakınlarınızı ve iş ortaklarınızı ekleyin. Önemli yıllarınızın ve anlarınızın birbiriyle nasıl bağlandığını görün.">
   <script>try{var t=localStorage.getItem('tt-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -81,6 +81,7 @@
 
     /* ── Seçilen yıl ── */
     .year-card > * + * { margin-top: 0.7rem; }
+    .note { background: var(--sunken); border-left: 4px solid var(--blue); border-radius: 8px; padding: 0.7rem 0.9rem; }
     .year-card h4 { margin-top: 1.3rem; color: var(--accent); }
     .year-title { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; font-size: 1.35rem; }
 
@@ -205,6 +206,17 @@
       <div class="card year-card" id="yearCard" aria-live="polite"></div>
     </section>
 
+    <section class="section" aria-labelledby="teamTitle">
+      <div class="section-head">
+        <div>
+          <h2 id="teamTitle">Ortak iş</h2>
+          <p class="section-lead">Birlikte iş yapmayı düşündüğünüz kişileri karşılaştırın.</p>
+        </div>
+        <button type="button" class="btn btn-primary" id="addPartner">+ Ortak ekle</button>
+      </div>
+      <div class="card year-card" id="team"></div>
+    </section>
+
     <section class="section" aria-labelledby="momentsTitle">
       <div class="section-head">
         <div>
@@ -250,7 +262,7 @@
   const newId    = () => 'x' + Array.from(crypto.getRandomValues(new Uint32Array(3)), n => n.toString(36)).join('');
   const pct      = x => `%${Math.round(x * 100)}`;
 
-  const scoreOf   = (a, b) => pairScore(personChart(a.birthDate), personChart(b.birthDate)).score;
+  const scoreOf   = (a, b) => bondScore(a, b).total;
   const scoreTone = s => (s >= 55 ? 'tone-green' : s >= 45 ? 'tone-neutral' : 'tone-red');
   const scoreText = s => (s >= 55 ? 'Uyumlu' : s >= 45 ? 'Dengeli' : 'Emek isteyen');
   const scoreChip = s => `<span class="chip ${scoreTone(s)}">${scoreText(s)} · ${s}/100</span>`;
@@ -266,6 +278,7 @@
     renderYears();
     renderNet();
     renderYearCard();
+    renderTeam();
     renderMoments();
   }
 
@@ -446,7 +459,7 @@
       ? `<ul class="rows">${echo.map(({ moment: m, bond }) => `<li><strong>${MOODS[m.mood].icon} ${esc(m.title)}</strong> <span class="muted">${m.year} · ${bondText(bond, momentYear(m), y)}</span></li>`).join('')}</ul>`
       : `<p class="muted">Bağlanan bir an yok. Şu yıllarda önemli bir şey yaşadınız mı: ${echoYears(y, chart).join(', ')}?</p>`;
     html += `<details class="more"><summary>Bu nasıl hesaplanıyor?</summary><div class="more-body">
-      <p>Yılın hayvanı, sizin yıl, ay ve gün hayvanınızla karşılaştırılır. Element de eklenir. Ne kadar çok işaret üst üste gelirse yıl o kadar yoğun sayılır.</p>
+      <p>Yılın hayvanı, sizin yıl, ay ve gün hayvanınızla karşılaştırılır. Element de eklenir. Burçlar yılları etkilemez, yalnızca kişiler arasındaki bağ puanına girer. Ne kadar çok işaret üst üste gelirse yıl o kadar yoğun sayılır.</p>
       <p>Hayvan ilişkileri gelenekten gelir. Yoğunluk sırası ise bu sitenin kendi yöntemidir. Her 12 yılda bir müçel ve bir zıt yıl olduğu için herkesin öne çıkan yılları vardır.</p></div></details>`;
     $('yearCard').innerHTML = html;
   }
@@ -459,6 +472,44 @@
   }
 
   $('yearCard').addEventListener('click', openNode);
+
+  // ── Ortak iş ─────────────────────────────────────────────────────
+  // Yılın bitmesine 3 aydan az kaldıysa liste sonraki yıldan başlar
+  const planYear = () => { const d = new Date(); d.setDate(d.getDate() + 90); return getSolarYear(d); };
+
+  function renderTeam() {
+    const me = self(), partners = others().filter(p => p.relation === 'ortak');
+    if (!partners.length) {
+      $('team').innerHTML = '<p class="muted">Henüz ortak eklemediniz. Çevrenizde kayıtlı birini de seçebilirsiniz: kişiyi açın, “Düzenle” deyin ve “İş ortağı / ortak adayı” yapın.</p>';
+      return;
+    }
+    const names = list => list.map(p => (p.id === SELF_ID ? 'siz' : esc(p.name))).join(', ');
+    const yearsHTML = team => {
+      const { good, calm, careful } = teamYears(team, planYear());
+      return `<ul class="rows">
+        <li><span class="chip tone-green">En destekli yıllar</span> ${good.length ? good.map(y => y.year).join(', ') : 'Öne çıkan bir yıl yok.'}</li>
+        ${calm.length ? `<li><span class="chip tone-neutral">Dengeli</span> ${calm.map(y => y.year).join(', ')}</li>` : ''}
+        ${careful.length ? `<li><span class="chip tone-red">Dikkat isteyen</span> ${careful.slice(0, 4).map(y => `${y.year} <span class="muted">(${names(y.careful)})</span>`).join(' · ')}</li>` : ''}</ul>`;
+    };
+    const mine = sunSign(me.birthDate), myGift = ANIMAL_ENERGIES[animalIndex(personChart(me.birthDate).birthYear)].gift;
+
+    let html = `<p><strong>Sizin katkınız:</strong> ${myGift} (hayvan), ${mine.gift} (${mine.name}).</p>`;
+    html += partners.map(p => ({ p, bond: bondScore(me, p) })).sort((a, b) => b.bond.total - a.bond.total).map(({ p, bond }) => {
+      const sign = sunSign(p.birthDate), chart = personChart(p.birthDate);
+      return `<h4>${personBtn(p)} ${scoreChip(bond.total)}</h4>
+        <p><strong>Katkısı:</strong> ${ANIMAL_ENERGIES[animalIndex(chart.birthYear)].gift} (${chart.icon} ${chart.yearAnimal}), ${sign.gift} (${sign.icon} ${sign.name}).</p>
+        <p><strong>${bond.sign.label}:</strong> ${bond.sign.text}</p>${yearsHTML([me, p])}`;
+    }).join('');
+
+    if (partners.length > 1) {
+      const pairs = partners.flatMap((a, i) => partners.slice(i + 1).map(b => `<li>${esc(a.name)} ↔ ${esc(b.name)} ${scoreChip(scoreOf(a, b))}</li>`));
+      html += `<h4>Hep birlikte</h4>${yearsHTML([me, ...partners])}<p class="muted">Ortakların kendi arasındaki bağ:</p><ul class="rows">${pairs.join('')}</ul>`;
+    }
+    html += '<p class="note">Bu bölüm sohbet başlatmak içindir. Ortaklık kararını deneyim, güven, para ve yazılı anlaşma üzerinden verin.</p>';
+    $('team').innerHTML = html;
+  }
+
+  $('team').addEventListener('click', openNode);
 
   // ── Anlar ────────────────────────────────────────────────────────
   const whenText = m => (m.month ? `${TR_MONTHS[m.month - 1]} ${m.year}` : m.year);
@@ -551,16 +602,20 @@
   // Kişi ayrıntısı: haritası, size bağı, seçilen yılı
   function showPerson(id) {
     const p = personBy(id);
-    const chart = personChart(p.birthDate), me = self(), r = readYear(selectedYear, chart);
+    const chart = personChart(p.birthDate), me = self(), r = readYear(selectedYear, chart), sign = sunSign(p.birthDate);
     const line = (label, pillar) => `<li><span class="muted">${label}:</span> ${elemChip(pillar.element)} <strong>${pillar.animal}</strong></li>`;
     let html = `<p class="muted">${relLabel(p)} · ${formatDateTR(parseLocalDate(p.birthDate))}</p>
-      <ul class="rows">${line('Vitrin (yıl)', chart.yearPillar)}${line('İç Dünya (ay)', chart.monthPillar)}${line('Öz Kimlik (gün)', chart.dayPillar)}</ul>`;
+      <ul class="rows">${line('Vitrin (yıl)', chart.yearPillar)}${line('İç Dünya (ay)', chart.monthPillar)}${line('Öz Kimlik (gün)', chart.dayPillar)}
+      <li><span class="muted">Burç:</span> <strong>${sign.icon} ${sign.name}</strong> <span class="muted">${sign.gift}</span></li></ul>
+      ${sign.cusp ? '<p class="muted small">Burç sınırında doğmuş. Doğum yılına ve saatine göre komşu burç da olabilir.</p>' : ''}`;
     if (id !== SELF_ID) {
-      const pair = pairScore(personChart(me.birthDate), chart);
+      const { total, pair, sign: signs } = bondScore(me, p);
       const day  = pair.crossInteractions.find(x => x.labelA === 'Öz Kimlik' && x.labelB === 'Öz Kimlik');
       const year = pair.crossInteractions.find(x => x.labelA === 'Vitrin' && x.labelB === 'Vitrin');
-      html += `<h4>Sizinle bağı</h4><p>${scoreChip(pair.score)}</p>
-        <ul class="rows"><li><span class="muted">Öz kimlikleriniz:</span> ${ixChipShort(day)}</li>
+      html += `<h4>Sizinle bağı</h4><p>${scoreChip(total)}</p>
+        <p class="muted small">Hayvan takvimi ${pair.score}/100 (ağırlığı %70), burç ${signs.score}/100 (ağırlığı %30).</p>
+        <ul class="rows"><li><span class="muted">Burçlarınız:</span> <strong>${signs.label}.</strong> ${signs.text}</li>
+        <li><span class="muted">Öz kimlikleriniz:</span> ${ixChipShort(day)}</li>
         <li><span class="muted">Yıl hayvanlarınız:</span> ${ixChipShort(year)}</li>
         <li><span class="muted">Elementleriniz:</span> ${pair.elementHarmony.year.text}</li></ul>`;
       const tied = others().filter(o => o.id !== id && areTied(o, p));
@@ -574,13 +629,13 @@
     $('editBtn').addEventListener('click', () => editPerson(p));
   }
 
-  function editPerson(p) {
+  function editPerson(p, relation = p?.relation) {
     const isSelf = p?.id === SELF_ID;
     const rest = others().filter(o => o.id !== p?.id);
     openSheet(p ? 'Kişiyi düzenle' : 'Kişi ekle', `<form id="personForm" novalidate>
       <div class="field"><label for="pName">Adı</label><input type="text" id="pName" name="name" maxlength="80" value="${esc(p?.name || '')}"></div>
       <div class="field"><label for="pDate">Doğum tarihi</label><input type="date" id="pDate" name="birthDate" min="1900-01-01" value="${p?.birthDate || ''}"></div>
-      ${isSelf ? '' : `<div class="field"><label for="pRel">Sizin neyiniz?</label><select id="pRel" name="relation">${options(RELATIONS, p?.relation)}</select></div>`}
+      ${isSelf ? '' : `<div class="field"><label for="pRel">Sizin neyiniz?</label><select id="pRel" name="relation">${options(RELATIONS, relation)}</select></div>`}
       ${isSelf || !rest.length ? '' : `<fieldset class="field"><legend>Çevrenizde kimlerle yakın? <span class="opt">(isteğe bağlı)</span></legend>${checksHTML(rest, 'ties', o => p && areTied(o, p))}</fieldset>`}
       <p class="field-error" role="alert" hidden></p>
       <div class="sheet-actions"><button type="submit" class="btn btn-primary">Kaydet</button>
@@ -641,6 +696,7 @@
 
   // ── Başlangıç ────────────────────────────────────────────────────
   $('addPerson').addEventListener('click', () => editPerson(null));
+  $('addPartner').addEventListener('click', () => editPerson(null, 'ortak'));
   $('addMoment').addEventListener('click', () => editMoment(null));
 
   $('startForm').addEventListener('submit', e => {

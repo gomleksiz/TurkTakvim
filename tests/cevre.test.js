@@ -8,7 +8,8 @@ const vm = require('node:vm');
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const T = vm.runInNewContext(`${read('takvim.js')}\n${read('cevre.js')}
   ;({ personChart, readYear, pairScore, getDayPillar, parseLocalDate, cleanCircle, mergeCircles, momentYear,
-      yearRank, yearBond, momentLinks, echoes, chanceAtLeast, momentPattern, turningPeople })`);
+      yearRank, yearBond, momentLinks, echoes, chanceAtLeast, momentPattern, turningPeople,
+      sunSign, signBond, bondScore, teamYears })`);
 const plain = v => JSON.parse(JSON.stringify(v));
 const moment = (id, year, extra = {}) => ({ id, title: id, year, month: null, mood: 'zor', people: [], ...extra });
 const person = (id, birthDate, extra = {}) => ({ id, name: id, birthDate, relation: 'arkadas', ties: [], ...extra });
@@ -76,4 +77,31 @@ test('birleştirme kayıp vermez, aynı kimlikte ilk taraf kazanır', () => {
 test('dönüm yılındaki yakınlar bulunur', () => {
   const list = [person('okuz', '1985-05-05'), person('koyun', '1991-05-05'), person('at', '1990-05-05'), person('dogmamis', '2030-05-05')];
   assert.deepEqual(plain(T.turningPeople(2027, list).map(x => x.person.id)), ['okuz', 'koyun']);
+});
+
+test('burçlar sınır günlerinde doğru değişir', () => {
+  const cases = { '2000-01-01': 'Oğlak', '2000-01-19': 'Oğlak', '2000-01-20': 'Kova', '2000-02-19': 'Balık', '2000-03-20': 'Balık',
+    '2000-03-21': 'Koç', '2000-04-20': 'Boğa', '2000-05-21': 'İkizler', '2000-06-21': 'Yengeç', '2000-07-23': 'Aslan', '2000-08-23': 'Başak',
+    '2000-09-23': 'Terazi', '2000-10-23': 'Akrep', '2000-11-22': 'Yay', '2000-12-21': 'Yay', '2000-12-22': 'Oğlak', '2000-12-31': 'Oğlak' };
+  for (const [d, name] of Object.entries(cases)) assert.equal(T.sunSign(d).name, name, d);
+  assert.equal(T.sunSign('2000-03-20').cusp, true);
+  assert.equal(T.sunSign('2000-04-05').cusp, false);
+  assert.equal(T.sunSign('2000-04-05').element, 'Ateş');
+});
+
+test('burç bağı ve bağ puanı', () => {
+  assert.equal(T.signBond('2000-04-05', '2000-08-01').label, 'Aynı element');     // Koç – Aslan
+  assert.equal(T.signBond('2000-03-01', '2000-04-05').label, 'Komşu burçlar');    // Balık – Koç
+  assert.equal(T.signBond('2000-04-05', '2000-10-01').label, 'Karşıt burçlar');   // Koç – Terazi
+  const a = person('a', '1985-03-12'), b = person('b', '1991-07-01');
+  const s = T.bondScore(a, b);
+  assert.equal(s.total, Math.round(s.pair.score * 0.7 + s.sign.score * 0.3));
+  assert.equal(s.total, T.bondScore(b, a).total);
+});
+
+test('ortak iş: zıt yıl uygun sayılmaz', () => {
+  const { good, careful } = T.teamYears([person('okuz', '1985-05-05'), person('at', '1990-05-05')], 2027);
+  assert.ok(careful.some(y => y.year === 2027 && y.careful.some(p => p.id === 'okuz')));
+  assert.ok(careful.some(y => y.year === 2032 && y.careful.some(p => p.id === 'at')));
+  assert.ok(good.length <= 3 && good.every(g => !careful.some(c => c.year === g.year)));
 });

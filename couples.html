@@ -348,6 +348,7 @@
     <a class="brand" href="index.html">Türk Takvimi</a>
     <div class="topbar-links">
       <a class="pill" href="index.html">← Ana sayfa</a>
+      <a class="pill" href="cevrem.html">🕸️ Çevrem</a>
       <button type="button" class="pill" data-theme-toggle aria-label="Koyu temaya geç">🌙 <span>Koyu</span></button>
     </div>
   </div>
@@ -474,212 +475,9 @@
 </footer>
 
 <script src="theme.js"></script>
+<script src="takvim.js"></script>
 <script>
-// ─────────────────────────────────────────────
-// VERI SABİTLERİ
-// ─────────────────────────────────────────────
-
-const ANIMALS = [
-  { name:'Maymun',  altName:'Biçin',    icon:'🐒',  idx:0  },
-  { name:'Horoz',   altName:'Takagu',   icon:'🐓',  idx:1  },
-  { name:'Köpek',   altName:'İt',       icon:'🐕',  idx:2  },
-  { name:'Domuz',   altName:'Tonguz',   icon:'🐗',  idx:3  },
-  { name:'Sıçan',   altName:'Çichqan',  icon:'🐀',  idx:4  },
-  { name:'Öküz',    altName:'Ud',       icon:'🐂',  idx:5  },
-  { name:'Kaplan',  altName:'Bars',     icon:'🐯',  idx:6  },
-  { name:'Tavşan',  altName:'Tavışkan', icon:'🐇',  idx:7  },
-  { name:'Ejderha', altName:'Lu',       icon:'🐉',  idx:8  },
-  { name:'Yılan',   altName:'Çılan',    icon:'🐍',  idx:9  },
-  { name:'At',      altName:'Yund',     icon:'🐎',  idx:10 },
-  { name:'Koyun',   altName:'Koç',      icon:'🐑',  idx:11 },
-];
-
-const ANIMAL_ENERGIES = [
-  { energy:'çevik ve uyumlu',         gift:'zeka ve yaratıcı çözümler'   }, // 0 Maymun
-  { energy:'disiplinli ve güvenilir', gift:'düzen ve dürüstlük'          }, // 1 Horoz
-  { energy:'sadık ve koruyucu',       gift:'güvenilirlik ve bağlılık'    }, // 2 Köpek
-  { energy:'cömert ve bereketli',     gift:'bolluk ve kararlılık'        }, // 3 Domuz
-  { energy:'stratejik ve çevik',      gift:'zeka ve fırsatçılık'         }, // 4 Sıçan
-  { energy:'sabırlı ve güçlü',        gift:'kararlılık ve dayanıklılık'  }, // 5 Öküz
-  { energy:'cesur ve bağımsız',       gift:'liderlik ve güç'             }, // 6 Kaplan
-  { energy:'zarif ve sezgisel',       gift:'barış ve ince anlayış'       }, // 7 Tavşan
-  { energy:'mistik ve dönüştürücü',   gift:'güç ve büyülü cazibe'        }, // 8 Ejderha
-  { energy:'derin ve stratejik',      gift:'bilgelik ve sezgi'           }, // 9 Yılan
-  { energy:'özgür ve dinamik',        gift:'enerji ve macera ruhu'       }, // 10 At
-  { energy:'uyumlu ve yaratıcı',      gift:'empati ve bereket'           }, // 11 Koyun
-];
-
-const ELEMENT_DATA = {
-  'Metal':  { icon:'⚔️',  key:'metal' },
-  'Su':     { icon:'💧',  key:'su' },
-  'Ağaç':   { icon:'🌿',  key:'agac' },
-  'Ateş':   { icon:'🔥',  key:'ates' },
-  'Toprak': { icon:'🏔️', key:'toprak' },
-};
-
-const ELEM_BY_DIGIT = ['Metal','Metal','Su','Su','Ağaç','Ağaç','Ateş','Ateş','Toprak','Toprak'];
-
-const MONTH_ANIMALS = ['Kaplan','Tavşan','Ejderha','Yılan','At','Koyun',
-                        'Maymun','Horoz','Köpek','Domuz','Sıçan','Öküz'];
-
-const DAY_ANIMALS  = ['Sıçan','Öküz','Kaplan','Tavşan','Ejderha','Yılan',
-                       'At','Koyun','Maymun','Horoz','Köpek','Domuz'];
-const DAY_ELEMENTS = ['Ağaç','Ağaç','Ateş','Ateş','Toprak','Toprak',
-                       'Metal','Metal','Su','Su'];
-
-const TRINES = [
-  { names:['Koyun','Tavşan','Domuz'],    label:'Diplomasi ve Sanat'   },
-  { names:['Kaplan','At','Köpek'],       label:'Aksiyon ve Liderlik'  },
-  { names:['Sıçan','Ejderha','Maymun'],  label:'Zeka ve Strateji'     },
-  { names:['Öküz','Yılan','Horoz'],      label:'Disiplin ve Emek'     },
-];
-
-const SECRET_FRIENDS = {
-  'Sıçan':'Öküz',    'Öküz':'Sıçan',
-  'Kaplan':'Domuz',  'Domuz':'Kaplan',
-  'Tavşan':'Köpek',  'Köpek':'Tavşan',
-  'Ejderha':'Horoz', 'Horoz':'Ejderha',
-  'Yılan':'Maymun',  'Maymun':'Yılan',
-  'At':'Koyun',      'Koyun':'At',
-};
-
-const CLASHES = {
-  'Sıçan':'At',      'At':'Sıçan',
-  'Öküz':'Koyun',    'Koyun':'Öküz',
-  'Kaplan':'Maymun', 'Maymun':'Kaplan',
-  'Tavşan':'Horoz',  'Horoz':'Tavşan',
-  'Ejderha':'Köpek', 'Köpek':'Ejderha',
-  'Yılan':'Domuz',   'Domuz':'Yılan',
-};
-
-// Müçel dönemleri: her 12 yılda doğum hayvanı döner ve yeni bir dönem başlar (ana sayfayla aynı)
-const LIFE_PHASES = [
-  { name:'Çocukluk',     from:0,  to:11  },
-  { name:'Gençlik',      from:12, to:23  },
-  { name:'Kuruluş',      from:24, to:35  },
-  { name:'Olgunlaşma',   from:36, to:47  },
-  { name:'Deneyim',      from:48, to:59  },
-  { name:'İkinci bahar', from:60, to:71  },
-  { name:'Bilgelik',     from:72, to:83  },
-  { name:'Aksakallık',   from:84, to:120 },
-];
-
-// İlişki değerleri — ana sayfayla aynı
-const REL_VALUE = { trine: 1, secret: 1, same: 0.5, neutral: 0, clash: -1 };
-
-// Element döngüleri: besleme (Ağaç → Ateş → Toprak → Metal → Su → Ağaç)
-// ve sınırlama (Ağaç → Toprak → Su → Ateş → Metal → Ağaç)
-const ELEM_ORDER = ['Ağaç', 'Ateş', 'Toprak', 'Metal', 'Su'];
-
-const ACCUSATIVE = {
-  'Metal': "Metal'i", 'Su': "Su'yu", 'Ağaç': "Ağaç'ı", 'Ateş': "Ateş'i", 'Toprak': "Toprak'ı",
-};
-
-// İki kişinin elementi: biri diğerini besliyorsa +1, aynıysa +0.5, biri diğerini sınırlıyorsa −1
-function elementPair(a, b) {
-  const i = ELEM_ORDER.indexOf(a), j = ELEM_ORDER.indexOf(b);
-  if (i === j) return { value: 0.5, text: `İkisi de ${a}: aynı element, güç birliği.` };
-  if ((i + 1) % 5 === j) return { value: 1, text: `${a}, ${ACCUSATIVE[b]} besler: doğal destek.` };
-  if ((j + 1) % 5 === i) return { value: 1, text: `${b}, ${ACCUSATIVE[a]} besler: doğal destek.` };
-  const [x, y] = (i + 2) % 5 === j ? [a, b] : [b, a];
-  return { value: -1, text: `${x}, ${ACCUSATIVE[y]} sınırlar: denge için emek ister.` };
-}
-
-// Sütun ağırlıkları: öz kimlikler (gün × gün) en çok sayılır
-const PAIR_WEIGHT = { 'Öz Kimlik-Öz Kimlik': 3, 'Vitrin-Vitrin': 2, 'İç Dünya-İç Dünya': 2 };
-
-function pairWeight(labelA, labelB) {
-  return PAIR_WEIGHT[`${labelA}-${labelB}`] || 1;
-}
-
-// 9 eşleşme (toplam ağırlık 13) + 2 element eşleşmesi → ham puan −15 … +15 → 0–100
-function toPercent(raw) {
-  return Math.round((raw + 15) / 30 * 100);
-}
-
-// ─────────────────────────────────────────────
-// HESAPLAMA FONKSİYONLARI
-// ─────────────────────────────────────────────
-
-function animalIndex(year) {
-  return ((year % 12) + 12) % 12;
-}
-
-function getElement(year) {
-  const name = ELEM_BY_DIGIT[((year % 10) + 10) % 10];
-  return { name, ...ELEMENT_DATA[name] };
-}
-
-function getSolarYear(date) {
-  const m = date.getMonth() + 1, d = date.getDate();
-  if (m === 1 || (m === 2 && d < 4)) return date.getFullYear() - 1;
-  return date.getFullYear();
-}
-
-function getMonthPosition(date) {
-  const md = (date.getMonth() + 1) * 100 + date.getDate();
-  if (md >= 1207 || md <  105) return 10;
-  if (md >= 105  && md <  204) return 11;
-  if (md >= 204  && md <  306) return  0;
-  if (md >= 306  && md <  405) return  1;
-  if (md >= 405  && md <  506) return  2;
-  if (md >= 506  && md <  606) return  3;
-  if (md >= 606  && md <  707) return  4;
-  if (md >= 707  && md <  807) return  5;
-  if (md >= 807  && md <  908) return  6;
-  if (md >= 908  && md < 1008) return  7;
-  if (md >= 1008 && md < 1107) return  8;
-  return 9;
-}
-
-function getMonthPillar(date, solarYear) {
-  const pos       = getMonthPosition(date);
-  const yearStem  = (((solarYear - 4) % 10) + 10) % 10;   // 0 = Ağaç (Jia) yılı
-  const tigerStem = ((yearStem % 5) * 2 + 2) % 10;         // "beş kaplan" kuralı
-  const monthStem = (tigerStem + pos) % 10;
-  const elemNames = ['Ağaç','Ağaç','Ateş','Ateş','Toprak','Toprak','Metal','Metal','Su','Su'];
-  return { animal: MONTH_ANIMALS[pos], element: elemNames[monthStem] };
-}
-
-function dateToJD(date) {
-  const y = date.getFullYear(), m = date.getMonth() + 1, d = date.getDate();
-  const A = Math.floor((14 - m) / 12);
-  const Y = y + 4800 - A;
-  const M = m + 12 * A - 3;
-  return d + Math.floor((153 * M + 2) / 5) + 365 * Y +
-         Math.floor(Y / 4) - Math.floor(Y / 100) + Math.floor(Y / 400) - 32045;
-}
-
-function getDayPillar(date) {
-  const jd      = dateToJD(date);
-  const epochJD = dateToJD(new Date(1900, 0, 1));          // 1 Oca 1900 = Ağaç Köpek (10. gün)
-  const pos     = ((jd - epochJD + 10) % 60 + 60) % 60;
-  return { animal: DAY_ANIMALS[pos % 12], element: DAY_ELEMENTS[pos % 10] };
-}
-
-function parseLocalDate(str) {
-  const [y, m, d] = str.split('-').map(Number);
-  return new Date(y, m - 1, d);
-}
-
-function animalByName(name) {
-  return ANIMALS.find(a => a.name === name) || { icon:'?', name };
-}
-
-function getInteraction(a, b) {
-  if (a === b) return { type:'same', label:'Aynı Hayvan', icon:'⭕' };
-  for (const t of TRINES) {
-    if (t.names.includes(a) && t.names.includes(b))
-      return { type:'trine', label:`Üçlü Uyum · ${t.label}`, icon:'✨' };
-  }
-  if (SECRET_FRIENDS[a] === b) return { type:'secret', label:'Gizli Dostluk', icon:'🤝' };
-  if (CLASHES[a] === b)        return { type:'clash',  label:'Zıtlık / Gerilim', icon:'⚡' };
-  return { type:'neutral', label:'Nötr', icon:'·' };
-}
-
-function getLifePhase(age) {
-  return LIFE_PHASES.find(p => age >= p.from && age <= p.to)?.name ?? 'Bilgelik';
-}
+const chapterName = age => chapterOf(age).name;
 
 // Müçel ve zıt yıllar (ana sayfadaki hayat çizgisiyle aynı kural)
 function buildMilestones(birthDateObj) {
@@ -693,8 +491,8 @@ function buildMilestones(birthDateObj) {
     const ix       = getInteraction(ANIMALS[aIdx].name, yearAnim);
     const type     = ix.type === 'clash' ? 'zit' : age % 60 === 0 ? 'buyuk' : 'mucel';
     const title    = type === 'zit'   ? `Zıt yıl · ${Math.floor(age / 12) + 1}. müçelin ortası`
-                   : type === 'buyuk' ? `Büyük müçel · ${getLifePhase(age)} başlar`
-                                      : `${age / 12}. müçel tamamlanır · ${getLifePhase(age)} başlar`;
+                   : type === 'buyuk' ? `Büyük müçel · ${chapterName(age)} başlar`
+                                      : `${age / 12}. müçel tamamlanır · ${chapterName(age)} başlar`;
     list.push({
       age, type, title, critYear,
       animal:      ANIMALS[aIdx].name,
@@ -723,24 +521,6 @@ const TYPE_LABEL = {
   buyuk: 'Büyük müçel',
   zit:   'Zıt yıl',
 };
-
-const IX_SHORT = {
-  trine:   '✨ Uyum',
-  secret:  '🤝 Gizli dost',
-  clash:   '⚡ Gerilim',
-  same:    '⭕ Aynı hayvan',
-  neutral: '· Nötr',
-};
-
-function escapeHTML(s) {
-  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-}
-
-function elemChip(name) {
-  const ed = ELEMENT_DATA[name];
-  if (!ed) return `<span class="chip">✦ ${name}</span>`;
-  return `<span class="chip el-${ed.key}">${ed.icon} ${name}</span>`;
-}
 
 function scoreInfo(score) {
   // score range: 0–100 (all neutral ≈ 50)
@@ -827,11 +607,6 @@ const IX_EXPLAIN = {
 };
 
 function renderMatrix(p1, p2, n1, n2) {
-  const pillarsOf = p => [
-    { label:'Vitrin',    anim: p.yearPillar.animal  },
-    { label:'İç Dünya',  anim: p.monthPillar.animal },
-    { label:'Öz Kimlik', anim: p.dayPillar.animal   },
-  ];
   const rows = pillarsOf(p1);
   const cols = pillarsOf(p2);
 
@@ -882,8 +657,8 @@ function calcPhaseSync(birthYear1, birthYear2) {
     const age1 = y - birthYear1;
     const age2 = y - birthYear2;
     if (age1 < 0 || age2 < 0) continue;
-    const ph1 = getLifePhase(age1);
-    const ph2 = getLifePhase(age2);
+    const ph1 = chapterName(age1);
+    const ph2 = chapterName(age2);
     if (ph1 === ph2) {
       if (!inSync) { inSync = true; syncStart = y; syncPhase = ph1; pa1 = age1; pa2 = age2; }
     } else {
@@ -1052,35 +827,7 @@ function calcCouple(event) {
     currentAge:  Math.floor((now - d2) / (365.25 * 24 * 3600 * 1000)),
   };
 
-  // Cross-interaction matrix (9 pairs)
-  const pillars1 = [
-    { label:'Vitrin',    anim: p1.yearPillar.animal  },
-    { label:'İç Dünya', anim: p1.monthPillar.animal },
-    { label:'Öz Kimlik',anim: p1.dayPillar.animal   },
-  ];
-  const pillars2 = [
-    { label:'Vitrin',    anim: p2.yearPillar.animal  },
-    { label:'İç Dünya', anim: p2.monthPillar.animal },
-    { label:'Öz Kimlik',anim: p2.dayPillar.animal   },
-  ];
-
-  // Uyum puanı: 9 sütun eşleşmesi (ağırlıklı) + yıl ve gün elementleri
-  let raw = 0;
-  const crossInteractions = [];
-  for (const a of pillars1) {
-    for (const b of pillars2) {
-      const ix     = getInteraction(a.anim, b.anim);
-      const weight = pairWeight(a.label, b.label);
-      raw += weight * REL_VALUE[ix.type];
-      crossInteractions.push({ labelA: a.label, labelB: b.label, animalA: a.anim, animalB: b.anim, weight, ...ix });
-    }
-  }
-  const elementHarmony = {
-    year: elementPair(p1.yearPillar.element, p2.yearPillar.element),
-    day:  elementPair(p1.dayPillar.element,  p2.dayPillar.element),
-  };
-  raw += elementHarmony.year.value + elementHarmony.day.value;
-  const compatScore = toPercent(raw);
+  const { score: compatScore, crossInteractions, elementHarmony } = pairScore(p1, p2);
 
   // Müçel ve zıt yıllar
   const m1 = buildMilestones(d1);
@@ -1189,9 +936,7 @@ async function requestAI() {
   result.classList.remove('visible');
 
   try {
-    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1rbW9obXlyYXJxYmtwd2pwaWN4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDQ2OTQ5MjcsImV4cCI6MjA2MDI3MDkyN30.hkP0Pr3IF-171bFq2oV_kgiph7uwHJAjKrqvsRbVP_o';
-
-    const res = await fetch('https://mkmohmyrarqbkpwjpicx.supabase.co/functions/v1/couple-notes', {
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/couple-notes`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Çevrem · 12 Hayvanlı Türk Takvimi</title>
+  <meta name="description" content="Ailenizi, yakınlarınızı ve iş ortaklarınızı ekleyin. Önemli yıllarınızın ve anlarınızın birbiriyle nasıl bağlandığını görün.">
+  <script>try{var t=localStorage.getItem('tt-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="theme.css">
+  <style>
+    .hero { padding-bottom: 1.2rem; }
+
+    /* ── Hesap satırı ── */
+    .account { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; padding: 0.9rem 1.2rem; }
+    .account p { flex: 1 1 16rem; }
+    .account-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+    .start { margin-top: 1.4rem; }
+    .start > p { color: var(--muted); margin: 0.2rem 0 1rem; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
+
+    .field select, .field input[type="number"] {
+      width: 100%;
+      min-height: 3rem;
+      padding: 0.7rem 0.9rem;
+      font: inherit;
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--line-strong);
+      border-radius: 10px;
+    }
+
+    .section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; margin-bottom: 1rem; }
+    .section-head .section-lead { margin: 0.2rem 0 0; }
+
+    /* ── Yıl seçici ── */
+    .years { display: grid; grid-template-columns: repeat(12, 1fr); gap: 0.4rem; }
+
+    .year-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.1rem;
+      padding: 0.5rem 0.1rem 0.4rem;
+      line-height: 1.25;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-top: 5px solid var(--c, var(--line));
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .year-btn[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: 1px; }
+    .year-btn b { font-size: 0.9375rem; }
+    .year-btn small { font-size: 0.875rem; color: var(--muted); }
+    .year-hint { margin: 0.6rem 0 1.2rem; font-size: 0.9375rem; color: var(--muted); }
+
+    /* ── Ağ ── */
+    .net { display: block; width: 100%; max-width: 40rem; margin: 0 auto; }
+    .net .ring { fill: none; stroke: var(--line); stroke-dasharray: 4 7; stroke-width: 2; }
+    .net .edge { stroke: var(--c); stroke-width: 4; }
+    .net .edge.strong { stroke-width: 7; }
+    .net .edge.tie { stroke-dasharray: 3 8; stroke-linecap: round; }
+    .net .node { cursor: pointer; }
+    .net .node circle { fill: var(--surface); stroke: var(--c); stroke-width: 4; }
+    .net .node.turning circle { stroke-width: 9; }
+    .net .node:focus-visible { outline: none; }
+    .net .node:focus-visible circle, .net .node:hover circle { fill: color-mix(in srgb, var(--accent) 18%, var(--surface)); }
+    .net text { text-anchor: middle; fill: var(--text); font-family: var(--font); }
+    .net .n-name { font-size: 23px; font-weight: 700; paint-order: stroke; stroke: var(--surface); stroke-width: 6px; stroke-linejoin: round; }
+    .net-empty { text-align: center; color: var(--muted); }
+
+    .legend { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem 1.2rem; margin-top: 0.8rem; font-size: 0.9375rem; color: var(--muted); }
+    .legend li { display: flex; align-items: center; gap: 0.45rem; }
+    .key-line { width: 1.6rem; border-top: 4px solid var(--c); border-radius: 2px; }
+    .key-line.dotted { border-top-style: dotted; }
+    .key-ring { width: 1.1rem; height: 1.1rem; border: 4px solid var(--c); border-radius: 50%; }
+
+    /* ── Seçilen yıl ── */
+    .year-card > * + * { margin-top: 0.7rem; }
+    .note { background: var(--sunken); border-left: 4px solid var(--blue); border-radius: 8px; padding: 0.7rem 0.9rem; }
+    .year-card h4 { margin-top: 1.3rem; color: var(--accent); }
+    .year-title { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; font-size: 1.35rem; }
+
+    .rows { list-style: none; display: grid; gap: 0.5rem; }
+    .rows li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.6rem; }
+
+    /* ── Anlar ── */
+    .moments { list-style: none; display: grid; gap: 0.6rem; }
+
+    .moment {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.8rem;
+      width: 100%;
+      padding: 0.8rem 0.9rem;
+      text-align: left;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-left: 5px solid var(--c);
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .moment:hover { border-color: var(--accent); border-left-color: var(--c); }
+    .moment-icon { font-size: 1.4rem; line-height: 1.3; }
+    .moment-title { display: block; font-weight: 700; }
+    .moment-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; color: var(--muted); font-size: 0.9375rem; }
+    .insight { margin-top: 1.2rem; }
+    .insight > * + * { margin-top: 0.7rem; }
+    .links { list-style: none; display: grid; }
+    .links li { padding: 0.6rem 0; border-top: 1px solid var(--line); }
+    .links li:first-child { border-top: 0; }
+
+    /* ── Pencereler ── */
+    .sheet {
+      border: 0;
+      margin: auto;
+      width: min(34rem, calc(100% - 32px));
+      max-height: calc(100dvh - 32px);
+      overflow: auto;
+      padding: 1.3rem;
+      border-radius: 18px;
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .sheet::backdrop { background: var(--backdrop); }
+    .sheet-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+    .sheet-body > * + * { margin-top: 0.7rem; }
+    .sheet-body h4 { margin-top: 1.2rem; color: var(--accent); }
+    .sheet-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.2rem; }
+    .btn-danger { background: var(--surface); color: var(--red); border-color: var(--red); }
+
+    .checks { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .checks label { display: flex; align-items: center; gap: 0.45rem; min-height: 2.6rem; padding: 0.3rem 0.8rem; font-weight: 400; border: 1px solid var(--line-strong); border-radius: 999px; cursor: pointer; }
+    .checks label:has(:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+    .checks input { accent-color: var(--accent); width: 1.1rem; height: 1.1rem; }
+
+    @media (max-width: 760px) { .years { grid-template-columns: repeat(6, 1fr); } }
+    @media (max-width: 520px) {
+      .form-row { grid-template-columns: 1fr; }
+      .years { grid-template-columns: repeat(4, 1fr); }
+      .net-card { padding: 1rem 0.4rem; }
+      .net .n-name { font-size: 27px; }
+    }
+  </style>
+</head>
+<body>
+
+<nav class="topbar" aria-label="Site">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="index.html">Türk Takvimi</a>
+    <div class="topbar-links">
+      <a class="pill" href="couples.html">♥ Eş Uyumu</a>
+      <button type="button" class="pill" data-theme-toggle aria-label="Koyu temaya geç">🌙 <span>Koyu</span></button>
+    </div>
+  </div>
+</nav>
+
+<header class="hero wrap">
+  <h1>Çevrem</h1>
+  <p class="lead">Yakınlarınızı ve önemli anlarınızı ekleyin. Yılların onları nasıl bağladığını görün.</p>
+</header>
+
+<main class="wrap">
+  <section class="card account" id="account" aria-label="Hesap" aria-live="polite"></section>
+
+  <section class="card start" id="start" aria-labelledby="startTitle" hidden>
+    <h2 id="startTitle">Önce sizi ekleyelim</h2>
+    <p>Ağın merkezinde siz varsınız.</p>
+    <form id="startForm" novalidate>
+      <div class="form-row">
+        <div class="field">
+          <label for="selfName">Adınız</label>
+          <input type="text" id="selfName" name="name" maxlength="80" autocomplete="given-name">
+        </div>
+        <div class="field">
+          <label for="selfDate">Doğum tarihiniz</label>
+          <input type="date" id="selfDate" name="birthDate" min="1900-01-01">
+        </div>
+      </div>
+      <p class="field-error" role="alert" hidden></p>
+      <button type="submit" class="btn btn-primary btn-block">Başla</button>
+    </form>
+  </section>
+
+  <div id="app" hidden>
+    <section class="section" aria-labelledby="netTitle">
+      <div class="section-head">
+        <div>
+          <h2 id="netTitle">Çevreniz</h2>
+          <p class="section-lead">Bir yıl seçin. O yıl kimin dönüm yılında olduğunu görün.</p>
+        </div>
+        <button type="button" class="btn btn-primary" id="addPerson">+ Kişi ekle</button>
+      </div>
+      <div class="years" id="years" role="group" aria-label="Yıl seçin"></div>
+      <p class="year-hint">Üstteki renk sizin yılınızı, sayı o yıl dönüm yılında olan kişileri gösterir.</p>
+      <div class="card net-card" id="net"></div>
+    </section>
+
+    <section class="section" aria-labelledby="yearTitle">
+      <div class="card year-card" id="yearCard" aria-live="polite"></div>
+    </section>
+
+    <section class="section" aria-labelledby="teamTitle">
+      <div class="section-head">
+        <div>
+          <h2 id="teamTitle">Ortak iş</h2>
+          <p class="section-lead">Birlikte iş yapmayı düşündüğünüz kişileri karşılaştırın.</p>
+        </div>
+        <button type="button" class="btn btn-primary" id="addPartner">+ Ortak ekle</button>
+      </div>
+      <div class="card year-card" id="team"></div>
+    </section>
+
+    <section class="section" aria-labelledby="momentsTitle">
+      <div class="section-head">
+        <div>
+          <h2 id="momentsTitle">Önemli anlarınız</h2>
+          <p class="section-lead">Evlilik, taşınma, yeni iş, kayıp… Hayatınızı değiştiren anları yazın.</p>
+        </div>
+        <button type="button" class="btn btn-primary" id="addMoment">+ An ekle</button>
+      </div>
+      <div id="moments"></div>
+    </section>
+
+    <p class="section"><button type="button" class="link-btn" id="eraseAll">Bütün bilgilerimi sil</button></p>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">12 Hayvanlı Türk Takvimi · Bu yorumlar geleneğe dayanır, bilimsel bir öngörü değildir. · <a href="index.html">Ana sayfa</a></div>
+</footer>
+
+<dialog id="sheet" class="sheet" aria-labelledby="sheetTitle">
+  <div class="sheet-top">
+    <h2 id="sheetTitle"></h2>
+    <button type="button" class="pill" id="sheetClose">Kapat ✕</button>
+  </div>
+  <div class="sheet-body" id="sheetBody"></div>
+</dialog>
+
+<script src="theme.js"></script>
+<script src="takvim.js"></script>
+<script src="cevre.js"></script>
+<script src="uye.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const esc = escapeHTML;
+  const thisYear = getSolarYear(new Date());
+  let selectedYear = thisYear + 1;
+
+  const people   = () => Uye.data.people;
+  const moments  = () => Uye.data.moments;
+  const self     = () => people().find(p => p.id === SELF_ID);
+  const others   = () => people().filter(p => p.id !== SELF_ID);
+  const personBy = id => people().find(p => p.id === id);
+  const newId    = () => 'x' + Array.from(crypto.getRandomValues(new Uint32Array(3)), n => n.toString(36)).join('');
+  const pct      = x => `%${Math.round(x * 100)}`;
+
+  const scoreOf   = (a, b) => bondScore(a, b).total;
+  const scoreTone = s => (s >= 55 ? 'tone-green' : s >= 45 ? 'tone-neutral' : 'tone-red');
+  const scoreText = s => (s >= 55 ? 'Uyumlu' : s >= 45 ? 'Dengeli' : 'Emek isteyen');
+  const scoreChip = s => `<span class="chip ${scoreTone(s)}">${scoreText(s)} · ${s}/100</span>`;
+  const areTied   = (a, b) => a.ties.includes(b.id) || b.ties.includes(a.id);
+  const relLabel  = p => (p.id === SELF_ID ? 'Siz' : RELATIONS[p.relation].label);
+
+  function render() {
+    renderAccount();
+    const ready = !!self();
+    $('start').hidden = ready;
+    $('app').hidden = !ready;
+    if (!ready) return;
+    renderYears();
+    renderNet();
+    renderYearCard();
+    renderTeam();
+    renderMoments();
+  }
+
+  // ── Hesap ────────────────────────────────────────────────────────
+  function renderAccount() {
+    const { user, providers, sync, error } = Uye.state;
+    let text, actions = '';
+    if (user) {
+      const status = { syncing: 'Kaydediliyor…', ok: 'Hesabınıza kaydedildi ✓' }[sync] || '';
+      text = `<strong>${esc(user.email || 'Üye')}</strong> · <span class="${error ? 'ai-error' : 'muted'}">${esc(error || status)}</span>`;
+      if (error) actions += '<button type="button" class="pill" data-act="sync">Yeniden dene</button>';
+      actions += '<button type="button" class="pill" data-act="signout">Çıkış yap</button>';
+    } else {
+      text = 'Bilgileriniz yalnızca bu cihazda duruyor.'
+           + (providers.length ? ' Kaybetmemek için giriş yapın.' : '');
+      actions = providers.map(p => `<button type="button" class="pill" data-provider="${p}">${Uye.PROVIDERS[p]} ile giriş yap</button>`).join('');
+    }
+    $('account').innerHTML = `<p>${text}</p><div class="account-actions">${actions}</div>`;
+  }
+
+  $('account').addEventListener('click', e => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    if (btn.dataset.provider) Uye.signIn(btn.dataset.provider);
+    if (btn.dataset.act === 'sync') Uye.sync();
+    if (btn.dataset.act === 'signout') Uye.signOut();
+  });
+
+  // ── Yıl seçici ───────────────────────────────────────────────────
+  function renderYears() {
+    const chart = personChart(self().birthDate);
+    let html = '';
+    for (let y = thisYear; y < thisYear + 12; y++) {
+      const r = readYear(y, chart);
+      const n = turningPeople(y, others()).length;
+      const label = `${y}, ${r.animal.name} yılı. Sizin için: ${r.type ? TYPE_META[r.type].label : 'nötr yıl'}. Dönüm yılındaki yakınlarınız: ${n}`;
+      html += `<button type="button" class="year-btn ${r.type ? 't-' + r.type : ''}" data-year="${y}" aria-pressed="${y === selectedYear}" aria-label="${label}">
+        <span aria-hidden="true">${r.animal.icon}</span><b>${y}</b><small>${n ? n + ' kişi' : '–'}</small></button>`;
+    }
+    $('years').innerHTML = html;
+  }
+
+  $('years').addEventListener('click', e => {
+    const btn = e.target.closest('[data-year]');
+    if (!btn) return;
+    selectedYear = Number(btn.dataset.year);
+    renderYears(); renderNet(); renderYearCard();
+    $('years').querySelector('[aria-pressed="true"]').focus();
+  });
+
+  // ── Ağ ───────────────────────────────────────────────────────────
+  // Dış halkayı, kimse iç halkadakinin arkasında kalmayacak kadar döndürür
+  function outerOffset(nIn, nOut) {
+    if (!nIn || !nOut) return 0;
+    const turn = 2 * Math.PI, step = turn / nOut;
+    let best = 0, bestGap = -1;
+    for (let k = 0; k < 24; k++) {
+      const offset = (k / 24) * step;
+      let gap = turn;
+      for (let i = 0; i < nOut; i++) for (let j = 0; j < nIn; j++) {
+        const d = Math.abs(offset + i * step - (j * turn) / nIn) % turn;
+        gap = Math.min(gap, d, turn - d);
+      }
+      if (gap > bestGap + 1e-9) { bestGap = gap; best = offset; }
+    }
+    return best;
+  }
+
+  function layout() {
+    const C = 360, inner = [], outer = [];
+    // İç halka çekirdek ailedir; 7 kişiden sonrası dış halkaya geçer
+    for (const p of others()) (RELATIONS[p.relation].ring === 1 && inner.length < 7 ? inner : outer).push(p);
+    const pos = new Map([[SELF_ID, { x: C, y: C }]]);
+    const place = (list, radius, offset) => list.forEach((p, i) => {
+      const a = -Math.PI / 2 + offset + (i * 2 * Math.PI) / list.length;
+      pos.set(p.id, { x: C + radius * Math.cos(a), y: C + radius * Math.sin(a) });
+    });
+    place(inner, 165, 0);
+    place(outer, 295, outerOffset(inner.length, outer.length));
+    return { pos, inner, outer };
+  }
+
+  function renderNet() {
+    const list = others();
+    if (!list.length) {
+      $('net').innerHTML = '<p class="net-empty">Ağınız henüz boş. Ailenizden biriyle başlayın.</p>';
+      return;
+    }
+    const { pos, inner, outer } = layout();
+    const me = self();
+    const edge = (a, b, tie) => {
+      const p = pos.get(a.id), q = pos.get(b.id), s = scoreOf(a, b);
+      return `<line class="edge ${scoreTone(s)}${tie ? ' tie' : ''}${!tie && s >= 65 ? ' strong' : ''}" x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}"/>`;
+    };
+    let edges = list.map(p => edge(me, p, false)).join('');
+    list.forEach((a, i) => list.slice(i + 1).forEach(b => { if (areTied(a, b)) edges += edge(a, b, true); }));
+
+    const small = outer.length > 14 ? 0.75 : 1;
+    const nodes = people().map(p => {
+      const { x, y } = pos.get(p.id);
+      const chart = personChart(p.birthDate);
+      const r = readYear(selectedYear, chart);
+      const turning = isTurning(r);
+      const name = p.name.length > 11 ? p.name.slice(0, 10) + '…' : p.name;
+      const R = p.id === SELF_ID ? 48 : 38;
+      const label = `${p.name}, ${relLabel(p)}. ${selectedYear}: ${turning ? TYPE_META[r.type].label : TONES[r.tone].label}`;
+      const scale = p.id === SELF_ID || inner.includes(p) ? 1 : small;
+      return `<g class="node ${turning ? 'turning t-' + r.type : 'tone-neutral'}" tabindex="0" role="button" data-person="${esc(p.id)}" aria-label="${esc(label)}" transform="translate(${x} ${y}) scale(${scale})">
+        <circle r="${R}"/><text y="${R * 0.32}" font-size="${R}" aria-hidden="true">${chart.icon}</text>
+        <text class="n-name" y="${R + 25}" aria-hidden="true">${esc(name)}</text></g>`;
+    }).join('');
+
+    $('net').innerHTML = `
+      <svg class="net" viewBox="0 0 720 740" role="group" aria-label="Çevrenizin ağı, ${selectedYear}">
+        ${inner.length ? '<circle class="ring" cx="360" cy="360" r="165"/>' : ''}
+        ${outer.length ? '<circle class="ring" cx="360" cy="360" r="295"/>' : ''}
+        ${edges}${nodes}
+      </svg>
+      <ul class="legend">
+        <li class="tone-green"><span class="key-line"></span> Uyumlu</li>
+        <li class="tone-neutral"><span class="key-line"></span> Dengeli</li>
+        <li class="tone-red"><span class="key-line"></span> Emek isteyen</li>
+        <li class="tone-neutral"><span class="key-line dotted"></span> Birbirine yakın</li>
+        <li class="t-mucel"><span class="key-ring"></span> Müçel yılında</li>
+        <li class="t-zit"><span class="key-ring"></span> Zıt yılda</li>
+      </ul>`;
+  }
+
+  const openNode = e => {
+    const node = e.target.closest('[data-person]');
+    if (node) showPerson(node.dataset.person);
+    return !!node;
+  };
+  $('net').addEventListener('click', openNode);
+  $('net').addEventListener('keydown', e => {
+    if ((e.key === 'Enter' || e.key === ' ') && openNode(e)) e.preventDefault();
+  });
+
+  // ── Seçilen yıl ──────────────────────────────────────────────────
+  const personBtn = p => `<button type="button" class="link-btn" data-person="${esc(p.id)}">${esc(p.name)}</button>`;
+
+  function bondText(bond, a, b) {
+    const diff = Math.abs(a - b), A = ANIMALS[animalIndex(a)].name, B = ANIMALS[animalIndex(b)].name;
+    return {
+      ayniyil: 'Aynı takvim yılında',
+      buyuk:   `${diff} yıl arayla: hayvan ve element aynı (${A})`,
+      same:    `${diff} yıl arayla: ikisi de ${A} yılı`,
+      clash:   `${diff} yıl arayla: karşıt yıllar (${A} ve ${B})`,
+    }[bond];
+  }
+
+  function renderYearCard() {
+    const y = selectedYear, chart = personChart(self().birthDate), r = readYear(y, chart);
+    const around  = circleYear(y, others());
+    const turning = around.filter(x => isTurning(x.r));
+    const support = around.filter(x => !isTurning(x.r) && x.r.tone === 'destek');
+    const echo    = echoes(y, moments());
+    const rank    = yearRank(y, chart, thisYear);
+
+    let html = `
+      <p class="eyebrow">${y} · ${r.age} yaş</p>
+      <h3 class="year-title" id="yearTitle"><span aria-hidden="true">${r.animal.icon}</span> ${r.elem.name} ${r.animal.name} yılı ${typeChip(r.type)} ${toneChip(r.tone)}</h3>
+      ${isTurning(r) ? `<p>${milestoneDesc(r)}</p>` : ''}
+      <p>${relationText(r, chart)}</p>
+      <p>${elementText(r, chart)}</p>
+      <p><strong>Önünüzdeki 12 yıl içinde yoğunluk sırası: ${rank}.</strong> ${rank <= 2 ? 'Sizin için öne çıkan yıllardan biri.' : rank <= 6 ? 'Orta yoğunlukta bir yıl.' : 'Görece sakin bir yıl.'}</p>
+      <h4>Dönüm yılındaki yakınlarınız</h4>`;
+    html += turning.length
+      ? `<ul class="rows">${turning.map(x => `<li>${personBtn(x.person)} <span class="muted">${relLabel(x.person)}, ${x.r.age} yaş</span> ${typeChip(x.r.type)}</li>`).join('')}</ul>`
+        + (isTurning(r) ? '<p>Siz de aynı yıl dönüm yılındasınız. Değişimi birlikte karşılayabilirsiniz.</p>' : '')
+      : `<p class="muted">${others().length ? 'Bu yıl kimse müçel ya da zıt yılda değil.' : 'Önce çevrenize kişi ekleyin.'}</p>`;
+    if (support.length) {
+      html += `<h4>Destek yılındaki yakınlarınız</h4>
+        <ul class="rows">${support.map(x => `<li>${personBtn(x.person)} <span class="muted">${relLabel(x.person)}</span></li>`).join('')}</ul>`;
+    }
+    html += '<h4>Bu yıla bağlanan anlarınız</h4>';
+    html += echo.length
+      ? `<ul class="rows">${echo.map(({ moment: m, bond }) => `<li><strong>${MOODS[m.mood].icon} ${esc(m.title)}</strong> <span class="muted">${m.year} · ${bondText(bond, momentYear(m), y)}</span></li>`).join('')}</ul>`
+      : `<p class="muted">Bağlanan bir an yok. Şu yıllarda önemli bir şey yaşadınız mı: ${echoYears(y, chart).join(', ')}?</p>`;
+    html += `<details class="more"><summary>Bu nasıl hesaplanıyor?</summary><div class="more-body">
+      <p>Yılın hayvanı, sizin yıl, ay ve gün hayvanınızla karşılaştırılır. Element de eklenir. Burçlar yılları etkilemez, yalnızca kişiler arasındaki bağ puanına girer. Ne kadar çok işaret üst üste gelirse yıl o kadar yoğun sayılır.</p>
+      <p>Hayvan ilişkileri gelenekten gelir. Yoğunluk sırası ise bu sitenin kendi yöntemidir. Her 12 yılda bir müçel ve bir zıt yıl olduğu için herkesin öne çıkan yılları vardır.</p></div></details>`;
+    $('yearCard').innerHTML = html;
+  }
+
+  // Yaşanmış yıllardan bu yıla bağlananlar (en yakın dört)
+  function echoYears(year, chart) {
+    const list = [];
+    for (let y = year - 6; y > chart.birthYear && list.length < 4; y -= 6) if (y <= thisYear) list.push(y);
+    return list.length ? list.reverse() : [chart.birthYear];
+  }
+
+  $('yearCard').addEventListener('click', openNode);
+
+  // ── Ortak iş ─────────────────────────────────────────────────────
+  // Yılın bitmesine 3 aydan az kaldıysa liste sonraki yıldan başlar
+  const planYear = () => { const d = new Date(); d.setDate(d.getDate() + 90); return getSolarYear(d); };
+
+  function renderTeam() {
+    const me = self(), partners = others().filter(p => p.relation === 'ortak');
+    if (!partners.length) {
+      $('team').innerHTML = '<p class="muted">Henüz ortak eklemediniz. Çevrenizde kayıtlı birini de seçebilirsiniz: kişiyi açın, “Düzenle” deyin ve “İş ortağı / ortak adayı” yapın.</p>';
+      return;
+    }
+    const names = list => list.map(p => (p.id === SELF_ID ? 'siz' : esc(p.name))).join(', ');
+    const yearsHTML = team => {
+      const { good, calm, careful } = teamYears(team, planYear());
+      return `<ul class="rows">
+        <li><span class="chip tone-green">En destekli yıllar</span> ${good.length ? good.map(y => y.year).join(', ') : 'Öne çıkan bir yıl yok.'}</li>
+        ${calm.length ? `<li><span class="chip tone-neutral">Dengeli</span> ${calm.map(y => y.year).join(', ')}</li>` : ''}
+        ${careful.length ? `<li><span class="chip tone-red">Dikkat isteyen</span> ${careful.slice(0, 4).map(y => `${y.year} <span class="muted">(${names(y.careful)})</span>`).join(' · ')}</li>` : ''}</ul>`;
+    };
+    const mine = sunSign(me.birthDate), myGift = ANIMAL_ENERGIES[animalIndex(personChart(me.birthDate).birthYear)].gift;
+
+    let html = `<p><strong>Sizin katkınız:</strong> ${myGift} (hayvan), ${mine.gift} (${mine.name}).</p>`;
+    html += partners.map(p => ({ p, bond: bondScore(me, p) })).sort((a, b) => b.bond.total - a.bond.total).map(({ p, bond }) => {
+      const sign = sunSign(p.birthDate), chart = personChart(p.birthDate);
+      return `<h4>${personBtn(p)} ${scoreChip(bond.total)}</h4>
+        <p><strong>Katkısı:</strong> ${ANIMAL_ENERGIES[animalIndex(chart.birthYear)].gift} (${chart.icon} ${chart.yearAnimal}), ${sign.gift} (${sign.icon} ${sign.name}).</p>
+        <p><strong>${bond.sign.label}:</strong> ${bond.sign.text}</p>${yearsHTML([me, p])}`;
+    }).join('');
+
+    if (partners.length > 1) {
+      const pairs = partners.flatMap((a, i) => partners.slice(i + 1).map(b => `<li>${esc(a.name)} ↔ ${esc(b.name)} ${scoreChip(scoreOf(a, b))}</li>`));
+      html += `<h4>Hep birlikte</h4>${yearsHTML([me, ...partners])}<p class="muted">Ortakların kendi arasındaki bağ:</p><ul class="rows">${pairs.join('')}</ul>`;
+    }
+    html += '<p class="note">Bu bölüm sohbet başlatmak içindir. Ortaklık kararını deneyim, güven, para ve yazılı anlaşma üzerinden verin.</p>';
+    $('team').innerHTML = html;
+  }
+
+  $('team').addEventListener('click', openNode);
+
+  // ── Anlar ────────────────────────────────────────────────────────
+  const whenText = m => (m.month ? `${TR_MONTHS[m.month - 1]} ${m.year}` : m.year);
+
+  function renderMoments() {
+    const list = [...moments()].sort((a, b) => a.year - b.year || (a.month || 0) - (b.month || 0));
+    if (!list.length) {
+      $('moments').innerHTML = '<div class="card"><p class="muted">Henüz an eklemediniz. 5 farklı yıldan an ekleyince, dönüm yıllarının sizde gerçekten öne çıkıp çıkmadığını gösteririz.</p></div>';
+      return;
+    }
+    const chart = personChart(self().birthDate);
+    const items = list.map(m => {
+      const y = momentYear(m), r = y >= chart.birthYear ? readYear(y, chart) : null;
+      const who = m.people.map(id => personBy(id)?.name).filter(Boolean).join(', ');
+      return `<li><button type="button" class="moment ${MOODS[m.mood].cls}" data-moment="${esc(m.id)}">
+        <span class="moment-icon" aria-hidden="true">${MOODS[m.mood].icon}</span>
+        <span><span class="moment-title">${esc(m.title)}</span>
+        <span class="moment-meta">${whenText(m)}${r ? ` · ${r.age} yaş · ${r.elem.name} ${r.animal.name} ${typeChip(r.type)} ${toneChip(r.tone)}` : ' · siz doğmadan önce'}${who ? ` · ${esc(who)}` : ''}</span></span>
+      </button></li>`;
+    }).join('');
+    $('moments').innerHTML = `<ol class="moments">${items}</ol>${patternHTML(chart)}${linksHTML(list)}`;
+  }
+
+  function patternHTML(chart) {
+    const p = momentPattern(moments(), chart, thisYear);
+    let body;
+    if (p.years < 5) {
+      body = `<p>Karşılaştırma için en az 5 farklı yıldan an gerekiyor. Şu an: ${p.years}.</p>`;
+    } else {
+      const verdict = p.chance < 0.05 ? 'Bu, yalnızca şansla açıklanması zor bir denk geliş.'
+                    : p.chance < 0.2  ? 'Hafif bir eğilim var, ama şans da olabilir.'
+                                      : 'Bu anlarda dönüm yılları belirgin biçimde öne çıkmıyor.';
+      const tone = (t, mood, name) => t.count
+        ? `<li>${mood} anlarınızın ${t.count} tanesinden ${t.hits} tanesi ${name} yılında. Yaşadığınız yılların ${pct(t.base)} kadarı ${name} yılı.</li>` : '';
+      body = `<p><strong>${verdict}</strong></p>
+        <p>Önemli an yaşadığınız ${p.years} yıldan ${p.hits} tanesi müçel ya da zıt yıl. Yaşadığınız bütün yılların ${pct(p.base)} kadarı zaten böyle.</p>
+        <p>Rastgele ${p.years} yıl seçseydik, bu kadar ya da daha fazla denk gelme olasılığı ${p.chance < 0.01 ? '%1 altında' : pct(p.chance)} olurdu.</p>
+        <ul class="rows">${tone(p.zor, 'Zor', 'Dikkat')}${tone(p.iyi, 'İyi', 'Destek')}</ul>
+        <p class="muted small">Anları takvime bakmadan yazmanız sonucu daha güvenilir yapar.</p>`;
+    }
+    return `<div class="card insight"><h3>Dönüm yılları sizde öne çıkıyor mu?</h3>${body}</div>`;
+  }
+
+  function linksHTML(list) {
+    const links = momentLinks(list);
+    if (!links.length) return '';
+    const row = ({ a, b, bond, shared }) => {
+      const why = [bond && bondText(bond, momentYear(a), momentYear(b)),
+                   shared.length && `Ortak kişi: ${esc(shared.map(id => personBy(id).name).join(', '))}`].filter(Boolean).join(' · ');
+      return `<li><strong>${esc(a.title)}</strong> (${a.year}) ↔ <strong>${esc(b.title)}</strong> (${b.year})<br><span class="muted">${why}</span></li>`;
+    };
+    const rest = links.slice(8);
+    return `<div class="card insight"><h3>Anlarınızın bağları</h3>
+      <ul class="links">${links.slice(0, 8).map(row).join('')}</ul>
+      ${rest.length ? `<details class="more"><summary>${rest.length} bağ daha</summary><ul class="links more-body">${rest.map(row).join('')}</ul></details>` : ''}</div>`;
+  }
+
+  $('moments').addEventListener('click', e => {
+    const btn = e.target.closest('[data-moment]');
+    if (btn) editMoment(moments().find(m => m.id === btn.dataset.moment));
+  });
+
+  // ── Pencereler ───────────────────────────────────────────────────
+  function openSheet(title, html) {
+    $('sheetTitle').textContent = title;
+    $('sheetBody').innerHTML = html;
+    if (!$('sheet').open) $('sheet').showModal();
+    $('sheet').scrollTop = 0;
+  }
+  const closeSheet = () => $('sheet').close();
+  $('sheetClose').addEventListener('click', closeSheet);
+
+  function showError(form, message) {
+    const el = form.querySelector('.field-error');
+    el.textContent = message;
+    el.hidden = false;
+  }
+
+  const checksHTML = (list, name, chosen) => `<div class="checks">${list.map(p =>
+    `<label><input type="checkbox" name="${name}" value="${esc(p.id)}"${chosen(p) ? ' checked' : ''}> ${esc(p.name)}</label>`).join('')}</div>`;
+
+  const options = (map, current) => Object.entries(map).map(([k, v]) =>
+    `<option value="${k}"${k === current ? ' selected' : ''}>${v.label}</option>`).join('');
+
+  const birthDateError = v => {
+    const d = v && parseLocalDate(v);
+    return !d || d.getFullYear() < 1900 || d > new Date() ? 'Lütfen 1900 ile bugün arasında bir doğum tarihi seçin.' : '';
+  };
+
+  // Kişi ayrıntısı: haritası, size bağı, seçilen yılı
+  function showPerson(id) {
+    const p = personBy(id);
+    const chart = personChart(p.birthDate), me = self(), r = readYear(selectedYear, chart), sign = sunSign(p.birthDate);
+    const line = (label, pillar) => `<li><span class="muted">${label}:</span> ${elemChip(pillar.element)} <strong>${pillar.animal}</strong></li>`;
+    let html = `<p class="muted">${relLabel(p)} · ${formatDateTR(parseLocalDate(p.birthDate))}</p>
+      <ul class="rows">${line('Vitrin (yıl)', chart.yearPillar)}${line('İç Dünya (ay)', chart.monthPillar)}${line('Öz Kimlik (gün)', chart.dayPillar)}
+      <li><span class="muted">Burç:</span> <strong>${sign.icon} ${sign.name}</strong> <span class="muted">${sign.gift}</span></li></ul>
+      ${sign.cusp ? '<p class="muted small">Burç sınırında doğmuş. Doğum yılına ve saatine göre komşu burç da olabilir.</p>' : ''}`;
+    if (id !== SELF_ID) {
+      const { total, pair, sign: signs } = bondScore(me, p);
+      const day  = pair.crossInteractions.find(x => x.labelA === 'Öz Kimlik' && x.labelB === 'Öz Kimlik');
+      const year = pair.crossInteractions.find(x => x.labelA === 'Vitrin' && x.labelB === 'Vitrin');
+      html += `<h4>Sizinle bağı</h4><p>${scoreChip(total)}</p>
+        <p class="muted small">Hayvan takvimi ${pair.score}/100 (ağırlığı %70), burç ${signs.score}/100 (ağırlığı %30).</p>
+        <ul class="rows"><li><span class="muted">Burçlarınız:</span> <strong>${signs.label}.</strong> ${signs.text}</li>
+        <li><span class="muted">Öz kimlikleriniz:</span> ${ixChipShort(day)}</li>
+        <li><span class="muted">Yıl hayvanlarınız:</span> ${ixChipShort(year)}</li>
+        <li><span class="muted">Elementleriniz:</span> ${pair.elementHarmony.year.text}</li></ul>`;
+      const tied = others().filter(o => o.id !== id && areTied(o, p));
+      if (tied.length) html += `<h4>Çevrenizdeki bağları</h4><ul class="rows">${tied.map(o => `<li>${esc(o.name)} ${scoreChip(scoreOf(o, p))}</li>`).join('')}</ul>`;
+    }
+    const shared = moments().filter(m => m.people.includes(id));
+    if (shared.length) html += `<h4>Birlikte yaşadığınız anlar</h4><ul class="rows">${shared.map(m => `<li>${MOODS[m.mood].icon} ${esc(m.title)} <span class="muted">${whenText(m)}</span></li>`).join('')}</ul>`;
+    html += r.age >= 0 ? `<h4>${selectedYear} yılı</h4><p>${r.age} yaş ${typeChip(r.type)} ${toneChip(r.tone)}</p>` : '';
+    html += '<div class="sheet-actions"><button type="button" class="btn btn-secondary" id="editBtn">Düzenle</button></div>';
+    openSheet(p.name, html);
+    $('editBtn').addEventListener('click', () => editPerson(p));
+  }
+
+  function editPerson(p, relation = p?.relation) {
+    const isSelf = p?.id === SELF_ID;
+    const rest = others().filter(o => o.id !== p?.id);
+    openSheet(p ? 'Kişiyi düzenle' : 'Kişi ekle', `<form id="personForm" novalidate>
+      <div class="field"><label for="pName">Adı</label><input type="text" id="pName" name="name" maxlength="80" value="${esc(p?.name || '')}"></div>
+      <div class="field"><label for="pDate">Doğum tarihi</label><input type="date" id="pDate" name="birthDate" min="1900-01-01" value="${p?.birthDate || ''}"></div>
+      ${isSelf ? '' : `<div class="field"><label for="pRel">Sizin neyiniz?</label><select id="pRel" name="relation">${options(RELATIONS, relation)}</select></div>`}
+      ${isSelf || !rest.length ? '' : `<fieldset class="field"><legend>Çevrenizde kimlerle yakın? <span class="opt">(isteğe bağlı)</span></legend>${checksHTML(rest, 'ties', o => p && areTied(o, p))}</fieldset>`}
+      <p class="field-error" role="alert" hidden></p>
+      <div class="sheet-actions"><button type="submit" class="btn btn-primary">Kaydet</button>
+      ${p && !isSelf ? '<button type="button" class="btn btn-danger" id="removeBtn">Kişiyi sil</button>' : ''}</div></form>`);
+
+    $('personForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      const name = f.get('name').trim(), birthDate = f.get('birthDate');
+      const problem = !name ? 'Lütfen bir ad yazın.' : birthDateError(birthDate);
+      if (problem) return showError(e.target, problem);
+      const id = p?.id || newId(), ties = f.getAll('ties');
+      const saved = { id, name, birthDate, relation: f.get('relation') || 'diger', ties };
+      // Bağ iki kişiden birinde durur; eski ters yönlü kayıtlar temizlenir
+      const list = people().filter(o => o.id !== id).map(o => ({ ...o, ties: o.ties.filter(t => t !== id) }));
+      Uye.save({ people: [...list, saved], moments: moments() });
+      closeSheet();
+    });
+
+    $('removeBtn')?.addEventListener('click', () => {
+      if (!confirm(`${p.name} çevrenizden silinsin mi?`)) return;
+      Uye.save({ people: people().filter(o => o.id !== p.id), moments: moments() });
+      closeSheet();
+    });
+  }
+
+  function editMoment(m) {
+    const months = TR_MONTHS.map((n, i) => `<option value="${i + 1}"${m?.month === i + 1 ? ' selected' : ''}>${n}</option>`).join('');
+    openSheet(m ? 'Anı düzenle' : 'An ekle', `<form id="momentForm" novalidate>
+      <div class="field"><label for="mTitle">Ne oldu?</label><input type="text" id="mTitle" name="title" maxlength="80" value="${esc(m?.title || '')}"></div>
+      <div class="form-row">
+        <div class="field"><label for="mYear">Yıl</label><input type="number" id="mYear" name="year" inputmode="numeric" min="1900" max="${new Date().getFullYear()}" value="${m?.year || ''}"></div>
+        <div class="field"><label for="mMonth">Ay <span class="opt">(isteğe bağlı)</span></label><select id="mMonth" name="month"><option value="">Hatırlamıyorum</option>${months}</select></div>
+      </div>
+      <div class="field"><label for="mMood">Nasıl bir andı?</label><select id="mMood" name="mood">${options(MOODS, m?.mood)}</select></div>
+      ${others().length ? `<fieldset class="field"><legend>Kimler vardı? <span class="opt">(isteğe bağlı)</span></legend>${checksHTML(others(), 'people', p => m?.people.includes(p.id))}</fieldset>` : ''}
+      <p class="field-error" role="alert" hidden></p>
+      <div class="sheet-actions"><button type="submit" class="btn btn-primary">Kaydet</button>
+      ${m ? '<button type="button" class="btn btn-danger" id="removeBtn">Anı sil</button>' : ''}</div></form>`);
+
+    $('momentForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      const title = f.get('title').trim(), year = Number(f.get('year'));
+      if (!title) return showError(e.target, 'Lütfen ne olduğunu kısaca yazın.');
+      if (!Number.isInteger(year) || year < 1900 || year > new Date().getFullYear()) return showError(e.target, 'Lütfen 1900 ile bu yıl arasında bir yıl yazın.');
+      const saved = { id: m?.id || newId(), title, year, month: Number(f.get('month')) || null, mood: f.get('mood'), people: f.getAll('people') };
+      Uye.save({ people: people(), moments: [...moments().filter(o => o.id !== saved.id), saved] });
+      closeSheet();
+    });
+
+    $('removeBtn')?.addEventListener('click', () => {
+      if (!confirm('Bu an silinsin mi?')) return;
+      Uye.save({ people: people(), moments: moments().filter(o => o.id !== m.id) });
+      closeSheet();
+    });
+  }
+
+  // ── Başlangıç ────────────────────────────────────────────────────
+  $('addPerson').addEventListener('click', () => editPerson(null));
+  $('addPartner').addEventListener('click', () => editPerson(null, 'ortak'));
+  $('addMoment').addEventListener('click', () => editMoment(null));
+
+  $('startForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const f = new FormData(e.target), birthDate = f.get('birthDate');
+    const problem = birthDateError(birthDate);
+    if (problem) return showError(e.target, problem);
+    Uye.save({ people: [{ id: SELF_ID, name: f.get('name').trim() || 'Ben', birthDate, relation: 'diger', ties: [] }, ...others()], moments: moments() });
+  });
+
+  $('eraseAll').addEventListener('click', () => {
+    const where = Uye.state.user ? 'bu cihazdan ve hesabınızdan' : 'bu cihazdan';
+    if (confirm(`Eklediğiniz bütün kişiler ve anlar ${where} silinsin mi? Bu geri alınamaz.`)) Uye.eraseAll();
+  });
+
+  Uye.init(render);
+</script>
+</body>
+</html>

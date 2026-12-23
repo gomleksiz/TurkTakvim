@@ -88,6 +88,11 @@
     .rows { list-style: none; display: grid; gap: 0.5rem; }
     .rows li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.6rem; }
 
+    .area-text { flex-basis: 100%; }
+    .areas { gap: 0.8rem; }
+    .tips { padding: 0.7rem 0.9rem; background: var(--sunken); border-left: 4px solid var(--c); border-radius: 8px; }
+    .tips ul { margin-top: 0.3rem; padding-left: 1.2rem; display: grid; gap: 0.3rem; }
+
     /* ── Anlar ── */
     .moments { list-style: none; display: grid; gap: 0.6rem; }
 
@@ -193,7 +198,7 @@
       <div class="section-head">
         <div>
           <h2 id="netTitle">Çevreniz</h2>
-          <p class="section-lead">Bir yıl seçin. O yıl kimin dönüm yılında olduğunu görün.</p>
+          <p class="section-lead">Bir yıl seçin. Sonra bir kişiye dokunun: aranızdaki bağı ve önerileri görün.</p>
         </div>
         <button type="button" class="btn btn-primary" id="addPerson">+ Kişi ekle</button>
       </div>
@@ -233,7 +238,7 @@
 </main>
 
 <footer class="site-footer">
-  <div class="wrap">12 Hayvanlı Türk Takvimi · Bu yorumlar geleneğe dayanır, bilimsel bir öngörü değildir. · <a href="index.html">Ana sayfa</a></div>
+  <div class="wrap">12 Hayvanlı Türk Takvimi · Bu yorumlar geleneğe dayanır, bilimsel bir öngörü değildir. · <a href="index.html">Ana sayfa</a> · <a href="gizlilik.html">Gizlilik</a></div>
 </footer>
 
 <dialog id="sheet" class="sheet" aria-labelledby="sheetTitle">
@@ -247,6 +252,7 @@
 <script src="theme.js"></script>
 <script src="takvim.js"></script>
 <script src="cevre.js"></script>
+<script src="oneriler.js"></script>
 <script src="uye.js"></script>
 <script>
   const $ = id => document.getElementById(id);
@@ -445,9 +451,11 @@
       <p>${relationText(r, chart)}</p>
       <p>${elementText(r, chart)}</p>
       <p><strong>Önünüzdeki 12 yıl içinde yoğunluk sırası: ${rank}.</strong> ${rank <= 2 ? 'Sizin için öne çıkan yıllardan biri.' : rank <= 6 ? 'Orta yoğunlukta bir yıl.' : 'Görece sakin bir yıl.'}</p>
+      ${adviceHTML(OWN_YEAR[YEAR_STATE(r)])}
       <h4>Dönüm yılındaki yakınlarınız</h4>`;
     html += turning.length
-      ? `<ul class="rows">${turning.map(x => `<li>${personBtn(x.person)} <span class="muted">${relLabel(x.person)}, ${x.r.age} yaş</span> ${typeChip(x.r.type)}</li>`).join('')}</ul>`
+      ? `<ul class="rows">${turning.map(x => `<li>${personBtn(x.person)} <span class="muted">${relLabel(x.person)}, ${x.r.age} yaş</span> ${typeChip(x.r.type)}<span class="area-text">${THEIR_YEAR[YEAR_STATE(x.r)][x.r.age < 18 ? 'child' : 'adult'][0]}</span></li>`).join('')}</ul>
+        <p class="muted small">Nasıl davranacağınızı görmek için bir isme dokunun.</p>`
         + (isTurning(r) ? '<p>Siz de aynı yıl dönüm yılındasınız. Değişimi birlikte karşılayabilirsiniz.</p>' : '')
       : `<p class="muted">${others().length ? 'Bu yıl kimse müçel ya da zıt yılda değil.' : 'Önce çevrenize kişi ekleyin.'}</p>`;
     if (support.length) {
@@ -473,9 +481,24 @@
 
   $('yearCard').addEventListener('click', openNode);
 
+  // ── Öneri listeleri ──────────────────────────────────────────────
+  const listHTML = (title, items, tone) =>
+    `<div class="tips ${tone}"><strong>${title}</strong><ul>${items.map(t => `<li>${t}</li>`).join('')}</ul></div>`;
+  const adviceHTML = a => listHTML('Nasıl davranmalı?', a.do, 'tone-green') + listHTML('Nelere dikkat etmeli?', a.care, 'tone-red');
+
   // ── Ortak iş ─────────────────────────────────────────────────────
   // Yılın bitmesine 3 aydan az kaldıysa liste sonraki yıldan başlar
   const planYear = () => { const d = new Date(); d.setDate(d.getDate() + 90); return getSolarYear(d); };
+
+  const namesOf = list => list.map(p => (p.id === SELF_ID ? 'siz' : esc(p.name))).join(', ');
+
+  function yearsHTML(team) {
+    const { good, calm, careful } = teamYears(team, planYear());
+    return `<ul class="rows">
+      <li><span class="chip tone-green">En destekli yıllar</span> ${good.length ? good.map(y => y.year).join(', ') : 'Öne çıkan bir yıl yok.'}</li>
+      ${calm.length ? `<li><span class="chip tone-neutral">Dengeli</span> ${calm.map(y => y.year).join(', ')}</li>` : ''}
+      ${careful.length ? `<li><span class="chip tone-red">Dikkat isteyen</span> ${careful.slice(0, 4).map(y => `${y.year} <span class="muted">(${namesOf(y.careful)})</span>`).join(' · ')}</li>` : ''}</ul>`;
+  }
 
   function renderTeam() {
     const me = self(), partners = others().filter(p => p.relation === 'ortak');
@@ -483,14 +506,6 @@
       $('team').innerHTML = '<p class="muted">Henüz ortak eklemediniz. Çevrenizde kayıtlı birini de seçebilirsiniz: kişiyi açın, “Düzenle” deyin ve “İş ortağı / ortak adayı” yapın.</p>';
       return;
     }
-    const names = list => list.map(p => (p.id === SELF_ID ? 'siz' : esc(p.name))).join(', ');
-    const yearsHTML = team => {
-      const { good, calm, careful } = teamYears(team, planYear());
-      return `<ul class="rows">
-        <li><span class="chip tone-green">En destekli yıllar</span> ${good.length ? good.map(y => y.year).join(', ') : 'Öne çıkan bir yıl yok.'}</li>
-        ${calm.length ? `<li><span class="chip tone-neutral">Dengeli</span> ${calm.map(y => y.year).join(', ')}</li>` : ''}
-        ${careful.length ? `<li><span class="chip tone-red">Dikkat isteyen</span> ${careful.slice(0, 4).map(y => `${y.year} <span class="muted">(${names(y.careful)})</span>`).join(' · ')}</li>` : ''}</ul>`;
-    };
     const mine = sunSign(me.birthDate), myGift = ANIMAL_ENERGIES[animalIndex(personChart(me.birthDate).birthYear)].gift;
 
     let html = `<p><strong>Sizin katkınız:</strong> ${myGift} (hayvan), ${mine.gift} (${mine.name}).</p>`;
@@ -498,7 +513,8 @@
       const sign = sunSign(p.birthDate), chart = personChart(p.birthDate);
       return `<h4>${personBtn(p)} ${scoreChip(bond.total)}</h4>
         <p><strong>Katkısı:</strong> ${ANIMAL_ENERGIES[animalIndex(chart.birthYear)].gift} (${chart.icon} ${chart.yearAnimal}), ${sign.gift} (${sign.icon} ${sign.name}).</p>
-        <p><strong>${bond.sign.label}:</strong> ${bond.sign.text}</p>${yearsHTML([me, p])}`;
+        <p>${bondAdvice(me, p).what}</p>${yearsHTML([me, p])}
+        <p class="muted small">Öneriler için isme dokunun.</p>`;
     }).join('');
 
     if (partners.length > 1) {
@@ -609,21 +625,29 @@
       <li><span class="muted">Burç:</span> <strong>${sign.icon} ${sign.name}</strong> <span class="muted">${sign.gift}</span></li></ul>
       ${sign.cusp ? '<p class="muted small">Burç sınırında doğmuş. Doğum yılına ve saatine göre komşu burç da olabilir.</p>' : ''}`;
     if (id !== SELF_ID) {
-      const { total, pair, sign: signs } = bondScore(me, p);
-      const day  = pair.crossInteractions.find(x => x.labelA === 'Öz Kimlik' && x.labelB === 'Öz Kimlik');
-      const year = pair.crossInteractions.find(x => x.labelA === 'Vitrin' && x.labelB === 'Vitrin');
-      html += `<h4>Sizinle bağı</h4><p>${scoreChip(total)}</p>
-        <p class="muted small">Hayvan takvimi ${pair.score}/100 (ağırlığı %70), burç ${signs.score}/100 (ağırlığı %30).</p>
-        <ul class="rows"><li><span class="muted">Burçlarınız:</span> <strong>${signs.label}.</strong> ${signs.text}</li>
-        <li><span class="muted">Öz kimlikleriniz:</span> ${ixChipShort(day)}</li>
-        <li><span class="muted">Yıl hayvanlarınız:</span> ${ixChipShort(year)}</li>
-        <li><span class="muted">Elementleriniz:</span> ${pair.elementHarmony.year.text}</li></ul>`;
+      const adv = bondAdvice(me, p);
+      html += `<h4>Aranızdaki bağ</h4><p>${scoreChip(adv.total)}</p>
+        ${adv.opposed.length ? `<p><strong>Karşıt olduğunuz alan: ${adv.opposed.map(x => x.title.toLocaleLowerCase('tr')).join(', ')}.</strong> ${adv.total >= 55 ? 'Genel puanınız yine de iyi.' : ''}</p>` : ''}
+        <p>${adv.what}</p>
+        ${adviceHTML(adv)}
+        <h4>Hangi alanda ne olur?</h4>
+        <ul class="rows areas">${adv.areas.map(x => `<li><strong>${x.title}</strong> <span class="muted">${x.hint}</span> ${ixChipShort(x.ix)}<span class="area-text">${x.text}</span></li>`).join('')}
+        <li><strong>Burçlar</strong> <span class="muted">${adv.sign.label}</span><span class="area-text">${adv.sign.text}</span></li>
+        <li><strong>Elementler</strong><span class="area-text">${adv.pair.elementHarmony.year.text}</span></li></ul>
+        <p class="muted small">Puan: hayvan takvimi ${adv.pair.score}/100 (ağırlığı %70), burç ${adv.sign.score}/100 (ağırlığı %30).</p>`;
+      if (r.age >= 0) {
+        const y = yearAdvice(readYear(selectedYear, personChart(me.birthDate)), r);
+        html += `<h4>${selectedYear} yılında birlikte</h4>
+          <p><span class="muted">${r.age} yaş</span> ${typeChip(r.type)} ${toneChip(r.tone)}</p>
+          <p>${y.together}</p>${listHTML('Ona nasıl destek olursunuz?', y.tips, 'tone-green')}`;
+      }
+      html += `<h4>Önünüzdeki 12 yıl</h4>${yearsHTML([me, p])}`;
       const tied = others().filter(o => o.id !== id && areTied(o, p));
       if (tied.length) html += `<h4>Çevrenizdeki bağları</h4><ul class="rows">${tied.map(o => `<li>${esc(o.name)} ${scoreChip(scoreOf(o, p))}</li>`).join('')}</ul>`;
     }
     const shared = moments().filter(m => m.people.includes(id));
     if (shared.length) html += `<h4>Birlikte yaşadığınız anlar</h4><ul class="rows">${shared.map(m => `<li>${MOODS[m.mood].icon} ${esc(m.title)} <span class="muted">${whenText(m)}</span></li>`).join('')}</ul>`;
-    html += r.age >= 0 ? `<h4>${selectedYear} yılı</h4><p>${r.age} yaş ${typeChip(r.type)} ${toneChip(r.tone)}</p>` : '';
+    if (id !== SELF_ID) html += '<p class="note">“Karşıt hayvan” kalıcı bir mizaç farkını, “zıt yıl” ise geçici bir dönemi anlatır. Bunlar gelenekten esinlenen önerilerdir. Kırıcı ya da korkutan davranışı takvimle açıklamayın; böyle bir durumda güvendiğiniz birinden ya da uzmandan destek alın.</p>';
     html += '<div class="sheet-actions"><button type="button" class="btn btn-secondary" id="editBtn">Düzenle</button></div>';
     openSheet(p.name, html);
     $('editBtn').addEventListener('click', () => editPerson(p));

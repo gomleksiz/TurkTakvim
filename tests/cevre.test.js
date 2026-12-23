@@ -7,9 +7,11 @@ const vm = require('node:vm');
 
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const T = vm.runInNewContext(`${read('takvim.js')}\n${read('cevre.js')}
+${read('oneriler.js')}
   ;({ personChart, readYear, pairScore, getDayPillar, parseLocalDate, cleanCircle, mergeCircles, momentYear,
       yearRank, yearBond, momentLinks, echoes, chanceAtLeast, momentPattern, turningPeople,
-      sunSign, signBond, bondScore, teamYears })`);
+      sunSign, signBond, bondScore, teamYears,
+      RELATIONS, RELATION_GROUP, BOND_ADVICE, PILLAR_BOND, OWN_YEAR, THEIR_YEAR, bondAdvice, yearAdvice })`);
 const plain = v => JSON.parse(JSON.stringify(v));
 const moment = (id, year, extra = {}) => ({ id, title: id, year, month: null, mood: 'zor', people: [], ...extra });
 const person = (id, birthDate, extra = {}) => ({ id, name: id, birthDate, relation: 'arkadas', ties: [], ...extra });
@@ -104,4 +106,25 @@ test('ortak iş: zıt yıl uygun sayılmaz', () => {
   assert.ok(careful.some(y => y.year === 2027 && y.careful.some(p => p.id === 'okuz')));
   assert.ok(careful.some(y => y.year === 2032 && y.careful.some(p => p.id === 'at')));
   assert.ok(good.length <= 3 && good.every(g => !careful.some(c => c.year === g.year)));
+});
+
+test('her yakınlık türünün ve yıl durumunun önerisi vardır', () => {
+  for (const rel of Object.keys(T.RELATIONS)) {
+    for (const theme of ['zit', 'uyum', 'denge']) {
+      const a = T.BOND_ADVICE[T.RELATION_GROUP[rel]][theme];
+      assert.ok(a.what && a.do.length && a.care.length, `${rel} ${theme}`);
+    }
+  }
+  for (const area of Object.values(T.PILLAR_BOND)) for (const ix of ['clash', 'same', 'trine', 'secret', 'neutral']) assert.ok(area[ix]);
+  for (const st of ['zit', 'mucel', 'dikkat', 'destek', 'denge']) assert.ok(T.OWN_YEAR[st].do && T.THEIR_YEAR[st].adult && T.THEIR_YEAR[st].child);
+});
+
+test('karşıt eşe zıt önerisi, iki kişinin zor yılına ortak uyarı', () => {
+  const me = person('ben', '1985-03-12'), es = person('es', '1991-07-01', { relation: 'es' });   // Öküz × Koyun
+  const a = T.bondAdvice(me, es);
+  assert.equal(a.theme, 'zit');
+  assert.equal(a.opposed[0].title, 'Dış dünya');
+  const at = (d, y) => T.readYear(y, T.personChart(d));
+  assert.match(T.yearAdvice(at('1985-03-12', 2027), at('1985-10-10', 2027)).together, /İkiniz için de dikkat/);
+  assert.match(T.yearAdvice(at('1985-03-12', 2027), at('2015-09-09', 2027)).together, /ona yansımamasına/);
 });
